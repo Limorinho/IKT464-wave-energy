@@ -1,6 +1,6 @@
 # Estimating Wave Energy Potential in Norwegian Waters
 
-UiA IKT464 project (7.5 ECTS, autumn 2026). Supervisors: Turgay Celik and Zhiyu Jiang.
+UiA IKT464 project (autumn 2026). Supervisors: Turgay Celik and Zhiyu Jiang.
 
 The project estimates the **theoretical wave power** (kW per metre of wave crest) at sea from
 **Sentinel-1 radar images**, using the **NORA3 wave hindcast** as labels and a **wave buoy** as an
