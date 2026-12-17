@@ -1,0 +1,38 @@
+# Python / uv
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Downloaded and derived data are reproducible from scripts; keep folders only
+data/raw/*
+data/processed/*
+!data/**/.gitkeep
+
+# Secrets
+.env
+.cdse_token.json
+.cdse_token.lock
+logs/
+
+# Build and tool caches
+*.egg-info/
+build/
+dist/
+.ruff_cache/
+.mypy_cache/
+
+# GDAL temporary and side-car files
+_*_work.tif
+*.aux.xml
+
+# Editors and OS
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+
+# Local assistant/working notes (not part of the project)
+CLAUDE.md
+.claude/

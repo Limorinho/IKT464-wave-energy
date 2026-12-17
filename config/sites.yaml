@@ -1,0 +1,77 @@
+# Study sites and periods. Everything downstream reads from this file so a run
+# is fully described by (site, period, variables).
+
+period:
+  start: "2024-01-01"   # inclusive, UTC
+  end: "2024-01-31"     # inclusive, UTC (daily NORA3 files are fetched per day)
+
+nora3:
+  # Daily files, hourly instantaneous fields on a rotated 3 km grid.
+  # The aggregated NcML endpoint exists but is too slow to be practical.
+  url_template: "https://thredds.met.no/thredds/dodsC/windsurfer/mywavewam3km_files/{date:%Y}/{date:%m}/{date:%Y%m%d}_MyWam3km_hindcast.nc"
+  # tmp = Tm-1,0 (inverse first spectral moment) = energy period Te.
+  # Directions (thq, thq_*) follow the oceanographic "going to" convention.
+  variables: [hs, tp, tmp, tm1, tm2, thq, hs_sea, hs_swell, tp_swell, thq_swell]
+
+sentinel1:
+  # Copernicus Data Space Ecosystem (CDSE). Search is open; downloads need an
+  # account (credentials in .env, see .env.example).
+  catalogue_url: "https://catalogue.dataspace.copernicus.eu/odata/v1"
+  download_url: "https://download.dataspace.copernicus.eu/odata/v1"
+  token_url: "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
+  # IW GRD high-res, dual pol. Only the VV image and its annotation,
+  # calibration and noise XML are downloaded, not the full ~1 GB product.
+  product_filter: "IW_GRDH"
+  polarisation: vv
+  utm_epsg: 32632   # UTM 32N, 10 m output grid
+
+# Three study regions for the ML dataset (chosen 2026-10-13). Open-sea points
+# with an all-sea ~21 km NORA3 neighbourhood, spread south-west-north.
+regions:
+  south_sn2:
+    description: "Sørlige Nordsjø II, southern North Sea (supervisor data area)"
+    lat: 56.80
+    lon: 4.90
+    nora3_depth_m: 60     # shallow: finite-depth power needed
+  west_stad:
+    description: "Offshore Stad, most exposed part of western Norway"
+    lat: 62.20
+    lon: 4.60
+    nora3_depth_m: 202
+  north_lofoten:
+    description: "Offshore Lofoten, flat continental shelf, northern Norway"
+    lat: 68.50
+    lon: 12.50
+    nora3_depth_m: 143
+
+# Supervised dataset: Sentinel-1 patches (inputs) + NORA3 labels per region.
+dataset:
+  name: v2                # v1 (10 m, per-pixel noise clipping) is superseded
+  start: "2020-01-01"
+  end: "2025-12-31"
+  pols: [vv, vh]          # all Norwegian IW scenes are VV+VH (checked 2026-10-13)
+  res_m: 10               # warp grid
+  looks: 2                # 2x2 multilook -> 20 m output pixels, less speckle
+  patch_px: 256           # output pixels: 256 x 20 m = 5.12 km, ~15 wavelengths of a 340 m swell
+  grid: 3                 # 3 x 3 patch centres per region and scene
+  spacing_km: 6           # centres 6 km apart, patches do not overlap
+  region_half_km: 11      # AOI half-width read from each scene
+
+sites:
+  breisundet:
+    description: "Statens vegvesen E39 buoy D, Breisundet (fjord mouth west of Ålesund)"
+    lat: 62.44562
+    lon: 5.93002
+    buoy:
+      source: "MET Norway THREDDS, obs/buoy-svv-e39"
+      url_template: "https://thredds.met.no/thredds/dodsC/obs/buoy-svv-e39/{date:%Y}/{date:%m}/{date:%Y%m}_E39_D_Breisundet_wave.nc"
+    sar:
+      # Chosen from the Jan 2024 overpasses as the most energetic long-swell
+      # case in NORA3 at the site: Hs 3.2 m, Tp 14.9 s, Te 12.2 s at 06:00 UTC.
+      scene: "S1A_IW_GRDH_1SDV_20240128T061213_20240128T061238_052303_0652DF_A3F4_COG.SAFE"
+      aoi: [5.10, 62.30, 6.10, 62.65]   # lon_min, lat_min, lon_max, lat_max
+      patch_size_m: 4000
+      # Spectral-analysis patches: all-sea NORA3 3x3 neighbourhoods.
+      patches:
+        near:     {lat: 62.486, lon: 5.743}   # ~11 km from buoy, NORA3 depth ~147 m
+        offshore: {lat: 62.492, lon: 5.328}   # ~31 km from buoy, NORA3 depth ~187 m
